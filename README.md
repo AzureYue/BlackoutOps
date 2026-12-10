@@ -1,8 +1,7 @@
 # BlackoutOps: Community Crisis & Outage Continuity System
 
 **Track 7 — Community & Social Impact (UN SDG 11 & SDG 9)**
-Built strictly for **WIX1002 Fundamentals of Programming (Chapters 1–11)** using 100% vanilla Java SE (zero external JARs, zero Java Collections Framework, zero Streams/lambdas).
-
+100% vanilla Java SE
 ---
 
 ## 1. How to Run (NetBeans or Command Line)
