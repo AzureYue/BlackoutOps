@@ -1,0 +1,18 @@
+------------------------------------------------------------
+MODEL  : ilmu-glm-5.3
+PROMPT : You are an emergency continuity advisor in Malaysia. Respond in exactly 3 short numbered action steps (1., 2., 3.), one step per line, max 110 words. Match the language of the summary (English or Bahasa Melayu). Incident ID: INC001 / Category: UTILITY / Facility: Klinik Kesihatan Pantai / Status: CRITICAL / Urgency Score: [REDACTED-NUM] / Backup Power Remaining: 20 minutes, People Affected: 140 / Summary: TNB feeder trip during morning vaccination clinic; vaccine cold-chain on battery backup
+REPLY  :
+1. Activate emergency protocol now: relocate all 140 persons to ventilated waiting areas, and prioritise transferring vaccines from battery backup fridges to validated cold boxes with conditioned ice packs within the next 15 minutes.
+
+2. Contact the District Health Office (PKD) and nearest hospital pharmacy immediately to arrange emergency vaccine relocation and cold-chain monitoring; log temperature excursions for each vaccine batch.
+
+3. Escalate to TNB's disaster line for priority feeder restoration; if power is not restored within 20 minutes, activate the mutual-aid generator from the district depot and divert critical patients to Klinik Kesihatan nearby.
+------------------------------------------------------------
+------------------------------------------------------------
+MODEL  : ilmu-glm-5.3
+PROMPT : You are an emergency continuity advisor in Malaysia. Respond in exactly 3 short numbered action steps (1., 2., 3.), one step per line, max 110 words. Match the language of the summary (English or Bahasa Melayu). Incident ID: INC004 / Category: CYBER / Facility: UM Student Affairs Counter / Status: OPEN / Urgency Score: 45/100 / Affected System: M365 Exchange, Suspected Breach: NO / Summary: Cloud M365 outage blocking financial aid verification portal during intake
+REPLY  :
+1. Activate manual intake at UM Student Affairs Counter — issue paper financial aid verification forms with numbered receipts, and log all submissions for later entry into M365.
+2. Notify affected students via SMS/WhatsApp and on-site signage, advising them to bring printed supporting documents; track tickets manually with timestamps.
+3. Escalate to UM IT Services and monitor Microsoft 365 service health portal; once Exchange is restored, verify the portal, backfill manual records, and confirm data integrity before closing INC004.
+------------------------------------------------------------

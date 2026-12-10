@@ -1,0 +1,6 @@
+UTILITY|INC001|Klinik Kesihatan Pantai|2026-11-18 09:15|TNB feeder trip during morning vaccination clinic; vaccine cold-chain on battery backup|CRITICAL|5||20|140
+CYBER|INC002|Hospital Daerah Triage Desk|2026-11-18 10:02|Patient registration portal locked with suspicious ransomware ransom note on screen|CRITICAL|5||Clinic HIS Portal|true
+UTILITY|INC006|Klinik Kesihatan Bahagia|2026-11-20 20:49|Suddenly Power Tripped|CRITICAL|4||10|200
+UTILITY|INC003|PPS Dewan Komuniti Shah Alam|2026-11-18 11:30|Floodwater knocked out Unifi fiber and main power supply at relief center|OPEN|4||75|210
+CYBER|INC004|UM Student Affairs Counter|2026-11-18 13:10|Cloud M365 outage blocking financial aid verification portal during intake|OPEN|3||M365 Exchange|false
+UTILITY|INC005|Klinik Pergigian Bangsar|2026-11-17 16:40|Backup UPS tripped after brief surge; manual patient register activated|CONTAINED|2|TNB restored feeder and UPS reset verified|120|35

@@ -1,0 +1,23 @@
+================================================================================
+             BLACKOUTOPS POST-OUTAGE CONTINUITY HANDOVER REPORT                 
+================================================================================
+Handover Reference ID : BOPS-HND-272057
+Authorized Commander  : Dr. Kavitha Nair (Web HQ)
+Total Incidents       : 5
+Containment Rate      : 20.0% (1/5 contained)
+--------------------------------------------------------------------------------
+2D ANALYTICS MATRIX (Category x Status)
+CATEGORY     | OPEN     | CRITICAL   | CONTAINED  | TOTAL   
+--------------------------------------------------------------------------------
+CYBER        | 1        | 1          | 0          | 2       
+UTILITY      | 1        | 1          | 1          | 3       
+--------------------------------------------------------------------------------
+PRIORITIZED INCIDENT LOG (Sorted by Urgency Score Descending)
+ID      | TYPE    | STATUS    | SCORE | FACILITY                     | CONTAINMENT NOTE
+--------------------------------------------------------------------------------
+INC001  | UTILITY | CRITICAL  | 100   | Klinik Kesihatan Pantai      | -
+INC002  | CYBER   | CRITICAL  | 100   | Hospital Daerah Triage Desk  | -
+INC003  | UTILITY | OPEN      | 71    | PPS Dewan Komuniti Shah Alam | -
+INC004  | CYBER   | OPEN      | 45    | UM Student Affairs Counter   | -
+INC005  | UTILITY | CONTAINED | 16    | Klinik Pergigian Bangsar     | TNB restored feeder and UPS reset verified
+================================================================================

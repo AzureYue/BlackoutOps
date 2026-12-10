@@ -1,0 +1,1128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BlackoutOps — Local Continuity Desk</title>
+<style>
+  :root {
+    --bg: #111214;
+    --rail: #0d0e10;
+    --surface: #181a1f;
+    --surface-2: #1f2229;
+    --border: #262930;
+    --border-strong: #343842;
+    --text: #ededef;
+    --text-2: #a0a4ae;
+    --text-3: #6c707a;
+    --red: #e5484d;
+    --red-bg: rgba(229, 72, 77, 0.12);
+    --amber: #e5a00d;
+    --amber-bg: rgba(229, 160, 13, 0.12);
+    --green: #30a46c;
+    --green-bg: rgba(48, 164, 108, 0.12);
+    --blue: #52a9ff;
+    --blue-bg: rgba(82, 169, 255, 0.12);
+    --radius: 8px;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    font-size: 14px; line-height: 1.45; -webkit-font-smoothing: antialiased;
+  }
+
+  .app { display: grid; grid-template-columns: 232px 1fr; height: 100vh; overflow: hidden; }
+  @media (max-width: 900px) { .app { grid-template-columns: 1fr; height: auto; overflow: auto; } }
+
+  .sidebar {
+    background: var(--rail); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; padding: 16px 12px; gap: 16px;
+  }
+  .brand { padding: 4px 8px; }
+  .brand-title { font-size: 15px; font-weight: 600; letter-spacing: -0.2px; color: var(--text); }
+  .brand-sub { font-size: 12px; color: var(--text-3); margin-top: 2px; }
+
+  .operator-box {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 8px 10px;
+  }
+  .operator-box label { display: block; font-size: 11px; color: var(--text-3); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.4px; }
+  .operator-box select {
+    width: 100%; background: transparent; border: none; color: var(--text);
+    font-size: 13px; font-weight: 500; outline: none; cursor: pointer; padding: 2px 0;
+  }
+  .operator-box option { background: var(--surface); color: var(--text); }
+  .operator-meta { font-size: 11.5px; color: var(--text-2); margin-top: 4px; }
+
+  .nav-group-label {
+    font-size: 11px; color: var(--text-3); text-transform: uppercase;
+    letter-spacing: 0.5px; padding: 0 10px; margin-bottom: 4px;
+  }
+  .nav-btn {
+    width: 100%; display: flex; align-items: center; justify-content: space-between;
+    background: transparent; border: 1px solid transparent; color: var(--text-2);
+    padding: 8px 10px; border-radius: 6px; font-size: 13.5px; font-weight: 500;
+    cursor: pointer; text-align: left; transition: background 0.12s, color 0.12s;
+  }
+  .nav-btn:hover { background: var(--surface); color: var(--text); }
+  .nav-btn.active { background: var(--surface-2); border-color: var(--border); color: var(--text); }
+  .nav-count {
+    font-size: 11.5px; padding: 1px 7px; border-radius: 99px;
+    background: var(--surface-2); color: var(--text-2);
+  }
+  .nav-count.critical { background: var(--red-bg); color: var(--red); }
+
+  .sidebar-footer {
+    margin-top: auto; padding: 10px; border-top: 1px solid var(--border);
+    font-size: 11.5px; color: var(--text-3);
+  }
+  .kbd {
+    display: inline-block; padding: 1px 5px; border: 1px solid var(--border-strong);
+    border-radius: 4px; font-size: 11px; color: var(--text-2); background: var(--surface);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; margin-right: 4px;
+  }
+
+  .main { display: flex; flex-direction: column; min-width: 0; height: 100vh; overflow: hidden; }
+  .topbar {
+    height: 52px; border-bottom: 1px solid var(--border); padding: 0 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    background: var(--bg); flex-shrink: 0;
+  }
+  .status-strip { display: flex; align-items: center; gap: 14px; font-size: 13px; color: var(--text-2); flex-wrap: wrap; }
+  .stat-item { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+  .dot.red { background: var(--red); }
+  .dot.amber { background: var(--amber); }
+  .dot.green { background: var(--green); }
+  .dot.slate { background: var(--text-3); }
+
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px;
+    border-radius: 99px; font-size: 12px; font-weight: 500; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text-2);
+  }
+  .pill.offline { border-color: rgba(229,160,13,0.4); background: var(--amber-bg); color: var(--amber); }
+  .pill.online { border-color: rgba(48,164,108,0.4); background: var(--green-bg); color: var(--green); }
+  .pill.critical { border-color: rgba(229,72,77,0.45); background: var(--red-bg); color: var(--red); }
+  .pill.open { border-color: rgba(229,160,13,0.45); background: var(--amber-bg); color: var(--amber); }
+  .pill.contained { border-color: rgba(48,164,108,0.35); background: var(--green-bg); color: var(--green); }
+  .pill.ai { border-color: rgba(82,169,255,0.4); background: var(--blue-bg); color: var(--blue); }
+
+  .toast {
+    display: none; margin: 12px 24px 0; padding: 10px 14px; border-radius: var(--radius);
+    font-size: 13px; font-weight: 500; border: 1px solid var(--border);
+    align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .toast.show { display: flex; }
+  .toast.error { background: var(--red-bg); border-color: rgba(229,72,77,0.45); color: #ffb3b5; }
+  .toast.warn { background: var(--amber-bg); border-color: rgba(229,160,13,0.45); color: #fcd679; }
+  .toast.ok { background: var(--green-bg); border-color: rgba(48,164,108,0.45); color: #8ee0b5; }
+
+  .workspace { display: none; flex: 1; overflow: hidden; }
+  .workspace.active { display: flex; flex-direction: column; }
+  .scroll-view { flex: 1; overflow-y: auto; padding: 20px 24px 40px; }
+
+  .btn {
+    background: var(--surface-2); color: var(--text); border: 1px solid var(--border-strong);
+    padding: 7px 12px; border-radius: 6px; font-size: 13px; font-weight: 500;
+    cursor: pointer; transition: background 0.12s, border-color 0.12s;
+  }
+  .btn:hover { background: #292d36; border-color: #454a57; }
+  .btn.primary { background: #e8e9ec; color: #111214; border-color: #e8e9ec; font-weight: 600; }
+  .btn.primary:hover { background: #ffffff; }
+  .btn.danger { background: var(--red-bg); color: var(--red); border-color: rgba(229,72,77,0.45); }
+  .btn.danger:hover { background: rgba(229,72,77,0.22); }
+  .btn.subtle { background: transparent; border-color: transparent; color: var(--text-2); }
+  .btn.subtle:hover { background: var(--surface); color: var(--text); }
+
+  input[type="text"], input[type="number"], textarea, select {
+    background: var(--bg); color: var(--text); border: 1px solid var(--border-strong);
+    border-radius: 6px; padding: 8px 10px; font-size: 13.5px; width: 100%; font-family: inherit;
+  }
+  input:focus, textarea:focus, select:focus { outline: none; border-color: var(--text-2); }
+
+  .next-action {
+    margin: 16px 24px 0; padding: 14px 16px; background: var(--surface);
+    border: 1px solid var(--border); border-left: 3px solid var(--red);
+    border-radius: var(--radius); display: flex; align-items: center;
+    justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  }
+  .next-action.amber { border-left-color: var(--amber); }
+  .next-action.clear { border-left-color: var(--green); }
+  .next-kicker { font-size: 11px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; color: var(--red); }
+  .next-action.amber .next-kicker { color: var(--amber); }
+  .next-action.clear .next-kicker { color: var(--green); }
+  .next-title { font-size: 14.5px; font-weight: 600; margin-top: 2px; }
+  .next-sub { font-size: 13px; color: var(--text-2); margin-top: 2px; }
+
+  .split-pane {
+    flex: 1; display: grid; grid-template-columns: minmax(340px, 1.15fr) minmax(360px, 1fr);
+    gap: 0; overflow: hidden; margin-top: 16px; border-top: 1px solid var(--border);
+  }
+  @media (max-width: 1020px) { .split-pane { grid-template-columns: 1fr; overflow-y: auto; } }
+
+  .queue-pane { border-right: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; }
+  .filter-bar {
+    padding: 10px 24px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .tabs { display: flex; gap: 4px; }
+  .tab {
+    background: transparent; border: 1px solid transparent; color: var(--text-2);
+    padding: 5px 10px; border-radius: 6px; font-size: 12.5px; font-weight: 500; cursor: pointer;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { background: var(--surface-2); border-color: var(--border); color: var(--text); }
+
+  .queue-list { flex: 1; overflow-y: auto; }
+  .queue-row {
+    padding: 13px 24px; border-bottom: 1px solid var(--border); cursor: pointer;
+    display: grid; grid-template-columns: 14px 1fr auto; gap: 12px; align-items: start;
+    transition: background 0.1s;
+  }
+  .queue-row:hover { background: var(--surface); }
+  .queue-row.selected { background: var(--surface-2); box-shadow: inset 2px 0 0 var(--text); }
+  .queue-row.is-contained { opacity: 0.62; }
+  .row-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .row-id { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: var(--text-2); }
+  .row-facility { font-weight: 600; font-size: 14px; color: var(--text); }
+  .row-desc { font-size: 12.5px; color: var(--text-2); margin-top: 3px; }
+  .row-meta { font-size: 12px; color: var(--text-3); margin-top: 5px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .score-col { text-align: right; min-width: 58px; }
+  .score-num { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 15px; font-weight: 600; }
+  .score-label { font-size: 11px; color: var(--text-3); }
+
+  .inspector { background: var(--surface); overflow-y: auto; padding: 20px 24px 36px; }
+  .empty-state { color: var(--text-3); text-align: center; padding: 60px 20px; }
+
+  .stage-rail {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 18px;
+  }
+  .stage-step {
+    padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--bg); font-size: 12px; color: var(--text-3);
+  }
+  .stage-step.current { border-color: var(--border-strong); color: var(--text); font-weight: 600; }
+  .stage-step.done { border-color: rgba(48,164,108,0.35); background: var(--green-bg); color: var(--green); }
+
+  .section-box {
+    background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 14px; margin-bottom: 14px;
+  }
+  .section-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin-bottom: 10px; flex-wrap: wrap;
+  }
+  .section-title { font-size: 12.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; color: var(--text-2); }
+
+  .check-list { display: flex; flex-direction: column; gap: 8px; }
+  .check-item {
+    display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px;
+    border-radius: 6px; border: 1px solid var(--border); background: var(--surface);
+    cursor: pointer; user-select: none; transition: border-color 0.12s, background 0.12s;
+  }
+  .check-item:hover { border-color: var(--border-strong); }
+  .check-item.checked {
+    background: var(--green-bg); border-color: rgba(48,164,108,0.35);
+    color: var(--text-2); text-decoration: line-through;
+  }
+  .check-box {
+    width: 18px; height: 18px; border-radius: 4px; border: 1px solid var(--border-strong);
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    margin-top: 1px; font-size: 12px; font-weight: 700; color: transparent;
+  }
+  .check-item.checked .check-box { background: var(--green); border-color: var(--green); color: #0c1711; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 18px 20px; margin-bottom: 16px;
+  }
+  .card-narrow { max-width: 680px; }
+  .type-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+  .type-card {
+    padding: 12px 14px; border-radius: var(--radius); border: 1px solid var(--border-strong);
+    background: var(--bg); cursor: pointer; text-align: left; color: var(--text);
+  }
+  .type-card.selected { border-color: var(--text); background: var(--surface-2); }
+  .type-card strong { display: block; font-size: 13.5px; }
+  .type-card small { color: var(--text-2); font-size: 12px; }
+
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 12.5px; font-weight: 500; color: var(--text-2); margin-bottom: 5px; }
+  .field-hint { font-size: 11.5px; color: var(--text-3); margin-top: 4px; }
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .sev-group { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .sev-btn {
+    padding: 8px 6px; border-radius: 6px; border: 1px solid var(--border-strong);
+    background: var(--bg); color: var(--text-2); cursor: pointer; font-size: 12.5px; font-weight: 600;
+  }
+  .sev-btn.selected { background: #e8e9ec; color: #111214; border-color: #e8e9ec; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+  th { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--text-3); font-weight: 600; }
+  pre {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+    padding: 14px; overflow-x: auto; font-size: 12.5px; line-height: 1.5;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text-2);
+    white-space: pre-wrap; margin: 10px 0 0;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-title">BlackoutOps</div>
+      <div class="brand-sub">Local Continuity Desk</div>
+    </div>
+
+    <div class="operator-box">
+      <label for="operatorSelect">Signed-In Staff</label>
+      <select id="operatorSelect" onchange="onOperatorChange()"></select>
+      <div class="operator-meta" id="operatorMeta">Loading roster...</div>
+    </div>
+
+    <div>
+      <div class="nav-group-label">Workspaces</div>
+      <button class="nav-btn active" id="nav-queue" onclick="switchView('queue')">
+        <span>1. Active Queue</span>
+        <span class="nav-count" id="badgeQueue">0</span>
+      </button>
+      <button class="nav-btn" id="nav-report" onclick="switchView('report')">
+        <span>2. Report Outage</span>
+      </button>
+      <button class="nav-btn" id="nav-lookup" onclick="switchView('lookup')">
+        <span>3. Lookup &amp; Playbooks</span>
+      </button>
+    </div>
+
+    <div id="commanderNavGroup" style="display:none;">
+      <div class="nav-group-label">Commander HQ</div>
+      <button class="nav-btn" id="nav-handover" onclick="switchView('handover')">
+        <span>4. Shift Handover</span>
+      </button>
+    </div>
+
+    <div class="sidebar-footer">
+      <div><span class="kbd">N</span> Report outage</div>
+      <div style="margin-top:4px;"><span class="kbd">/</span> Quick search</div>
+      <div style="margin-top:4px;"><span class="kbd">1</span>-<span class="kbd">4</span> Switch workspace</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="status-strip">
+        <span class="stat-item"><span class="dot red"></span><strong id="stCritical">0</strong> Critical</span>
+        <span class="stat-item"><span class="dot amber"></span><strong id="stOpen">0</strong> Open</span>
+        <span class="stat-item"><span class="dot green"></span><strong id="stContained">0</strong> Contained</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span id="aiStatusPill" class="pill">Checking continuity mode...</span>
+        <button class="btn subtle" onclick="refreshAll()">Refresh</button>
+      </div>
+    </header>
+
+    <div id="toast" class="toast">
+      <span id="toastText"></span>
+      <button class="btn subtle" style="padding:2px 6px;" onclick="hideToast()">Dismiss</button>
+    </div>
+
+    <section id="view-queue" class="workspace active">
+      <div id="nextActionCard" class="next-action clear">
+        <div>
+          <div class="next-kicker" id="nextKicker">ALL CLEAR</div>
+          <div class="next-title" id="nextTitle">No active incidents require immediate action.</div>
+          <div class="next-sub" id="nextSub">Local continuity log is synchronized with data/incidents.txt.</div>
+        </div>
+        <button id="nextActionBtn" class="btn primary" style="display:none;" onclick="focusTopIncident()">Open Checklist</button>
+      </div>
+
+      <div class="split-pane">
+        <div class="queue-pane">
+          <div class="filter-bar">
+            <div class="tabs">
+              <button class="tab active" id="flt-active" onclick="setFilter('active')">Active</button>
+              <button class="tab" id="flt-critical" onclick="setFilter('critical')">Critical</button>
+              <button class="tab" id="flt-contained" onclick="setFilter('contained')">Contained</button>
+              <button class="tab" id="flt-all" onclick="setFilter('all')">All</button>
+            </div>
+            <button class="btn" onclick="switchView('report')">+ Report Outage</button>
+          </div>
+          <div class="queue-list" id="queueList"></div>
+        </div>
+
+        <div class="inspector" id="inspectorPane">
+          <div class="empty-state">Select an incident on the left to inspect impact, run its 3-step checklist, or confirm containment.</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-report" class="workspace">
+      <div class="scroll-view">
+        <div class="card card-narrow">
+          <h2 style="margin:0 0 4px;font-size:17px;">Report Outage or Cyber Disruption</h2>
+          <p style="margin:0 0 18px;color:var(--text-2);font-size:13px;">
+            Step 1: Choose incident category. Step 2: Enter facility impact. Records save locally even without internet.
+          </p>
+
+          <div class="type-grid">
+            <button type="button" id="cardUtility" class="type-card selected" onclick="selectCategory('UTILITY')">
+              <strong>Power / Utility Blackout</strong>
+              <small>Grid trip, low UPS backup, flood or fiber cut</small>
+            </button>
+            <button type="button" id="cardCyber" class="type-card" onclick="selectCategory('CYBER')">
+              <strong>Cyber / Portal Disruption</strong>
+              <small>Ransomware note, locked system, cloud outage</small>
+            </button>
+          </div>
+
+          <form id="reportForm" onsubmit="submitIncident(event)">
+            <div class="field">
+              <label for="fFacility">Facility Name</label>
+              <input type="text" id="fFacility" required placeholder="e.g., Klinik Kesihatan Pantai">
+            </div>
+
+            <div class="field">
+              <label for="fDesc">What happened?</label>
+              <textarea id="fDesc" rows="3" required placeholder="Describe the outage or visible error message..."></textarea>
+              <div class="field-hint">IC numbers, phone numbers (6+ digits), and password/TAC tokens are automatically masked.</div>
+            </div>
+
+            <div class="field">
+              <label>Base Severity (1 = Minor, 5 = Severe)</label>
+              <div class="sev-group" id="sevGroup">
+                <button type="button" class="sev-btn" onclick="selectSeverity(1)">1</button>
+                <button type="button" class="sev-btn" onclick="selectSeverity(2)">2</button>
+                <button type="button" class="sev-btn" onclick="selectSeverity(3)">3</button>
+                <button type="button" class="sev-btn selected" onclick="selectSeverity(4)">4</button>
+                <button type="button" class="sev-btn" onclick="selectSeverity(5)">5</button>
+              </div>
+            </div>
+
+            <div id="utilityFields" class="row-2">
+              <div class="field">
+                <label for="fBackup">Backup Power Remaining (minutes)</label>
+                <input type="number" id="fBackup" min="0" max="1440" value="25">
+                <div class="field-hint">Below 30 minutes auto-escalates to CRITICAL.</div>
+              </div>
+              <div class="field">
+                <label for="fPeople">Estimated People Affected</label>
+                <input type="number" id="fPeople" min="0" max="100000" value="60">
+              </div>
+            </div>
+
+            <div id="cyberFields" class="row-2" style="display:none;">
+              <div class="field">
+                <label for="fSystem">Affected System / Portal</label>
+                <input type="text" id="fSystem" placeholder="e.g., Clinic HIS Portal">
+              </div>
+              <div class="field">
+                <label for="fBreach">Suspected Breach or Ransomware?</label>
+                <select id="fBreach">
+                  <option value="false">No — service unavailable only</option>
+                  <option value="true">Yes — auto-escalate to CRITICAL</option>
+                </select>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:10px;margin-top:8px;">
+              <button type="submit" class="btn primary">Submit Incident Report</button>
+              <button type="button" class="btn" onclick="switchView('queue')">Cancel</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-lookup" class="workspace">
+      <div class="scroll-view">
+        <div class="card">
+          <h2 style="margin:0 0 10px;font-size:16px;">Find an Incident</h2>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <input type="text" id="searchInput" style="max-width:340px;" placeholder="Enter facility, keyword, or Incident ID...">
+            <select id="searchMode" style="width:auto;">
+              <option value="linear">Keyword Search</option>
+              <option value="binary">Exact Incident ID</option>
+            </select>
+            <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--text-2);cursor:pointer;">
+              <input type="checkbox" id="searchActiveOnly" style="width:auto;"> Active only
+            </label>
+            <button class="btn primary" onclick="runSearch()">Search</button>
+          </div>
+          <div id="searchResults" style="margin-top:14px;"></div>
+        </div>
+
+        <div class="row-2">
+          <div class="card">
+            <span class="pill open">Offline Standard Playbook</span>
+            <h3 style="margin:10px 0 6px;font-size:15px;">Power &amp; Utility Blackout</h3>
+            <ol style="margin:0;padding-left:18px;color:var(--text-2);font-size:13px;line-height:1.7;">
+              <li><strong>Life-Safety:</strong> Move vaccines/insulin to insulated cold boxes and verify emergency lighting.</li>
+              <li><strong>Power-Shed:</strong> Shut down non-essential desktops; keep one battery laptop on BlackoutOps.</li>
+              <li><strong>Dispatch:</strong> Issue sequential manual tokens and request generator refuel or TNB support.</li>
+            </ol>
+          </div>
+          <div class="card">
+            <span class="pill critical">Offline Standard Playbook</span>
+            <h3 style="margin:10px 0 6px;font-size:15px;">Cyber &amp; Ransomware Disruption</h3>
+            <ol style="margin:0;padding-left:18px;color:var(--text-2);font-size:13px;line-height:1.7;">
+              <li><strong>Isolate:</strong> Unplug Ethernet cables and disable Wi-Fi on affected desk terminals immediately.</li>
+              <li><strong>Preserve:</strong> Do not reboot infected terminals; log visible ransom or error codes locally.</li>
+              <li><strong>Continuity:</strong> Switch walk-in intake to local token queue and alert NACSA / IT CERT once comms restore.</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-handover" class="workspace">
+      <div class="scroll-view">
+        <div class="card">
+          <div class="section-head">
+            <div>
+              <h2 style="margin:0;font-size:16px;">Shift Outage Summary</h2>
+              <div style="font-size:12.5px;color:var(--text-2);margin-top:2px;">Live category and status breakdown from local records.</div>
+            </div>
+            <button class="btn primary" onclick="exportHandover()">Generate Shift Handover Report</button>
+          </div>
+          <table>
+            <thead>
+              <tr><th>Category</th><th>Open</th><th>Critical</th><th>Contained</th><th>Total</th></tr>
+            </thead>
+            <tbody id="matrixBody"></tbody>
+          </table>
+          <div id="handoverPreviewWrap" style="display:none;margin-top:14px;">
+            <div style="font-size:12px;color:var(--green);font-weight:500;">Saved to data/recovery_handover.txt</div>
+            <pre id="handoverPreview"></pre>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin:0 0 6px;font-size:15px;">Contained Records Ready to Archive</h3>
+          <p style="margin:0 0 12px;color:var(--text-2);font-size:12.5px;">Only verified CONTAINED incidents can be archived from the active queue.</p>
+          <div id="archiveList"></div>
+        </div>
+
+        <div class="card">
+          <div class="section-head">
+            <h3 style="margin:0;font-size:15px;">AI Decision Audit Log</h3>
+            <button class="btn" onclick="loadAiLog()">Reload Log</button>
+          </div>
+          <pre id="aiLogBox">Click "Reload Log" to inspect recorded online AI advisories.</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+let operators = [];
+let currentOperator = null;
+let incidents = [];
+let matrixData = [[0,0,0],[0,0,0]];
+let aiConfigured = false;
+let currentFilter = "active";
+let selectedIncId = null;
+let selectedCategory = "UTILITY";
+let selectedSeverity = 4;
+let sopCache = {};
+let checkedSteps = {};
+let pendingArchiveId = null;
+
+function escapeHtml(str) {
+  if (str === null || str === undefined) return "";
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function showToast(type, msg) {
+  const el = document.getElementById("toast");
+  document.getElementById("toastText").textContent = msg;
+  el.className = "toast show " + type;
+}
+
+function hideToast() {
+  document.getElementById("toast").className = "toast";
+}
+
+function isCommander() {
+  return currentOperator && currentOperator.role === "COMMANDER";
+}
+
+function switchView(name) {
+  if (name === "handover" && !isCommander()) {
+    showToast("warn", "Switch to a Commander account (e.g., CM01) to open Shift Handover.");
+    return;
+  }
+  const views = ["queue", "report", "lookup", "handover"];
+  for (let i = 0; i < views.length; i++) {
+    const v = views[i];
+    document.getElementById("view-" + v).classList.toggle("active", v === name);
+    const nav = document.getElementById("nav-" + v);
+    if (nav) nav.classList.toggle("active", v === name);
+  }
+  if (name === "handover") {
+    renderHandoverWorkspace();
+    loadAiLog();
+  }
+  if (name === "lookup") {
+    setTimeout(() => document.getElementById("searchInput").focus(), 40);
+  }
+}
+
+async function loadOperators() {
+  const res = await fetch("/api/operators");
+  const data = await res.json();
+  operators = data.operators || [];
+  const sel = document.getElementById("operatorSelect");
+  sel.innerHTML = "";
+  for (let i = 0; i < operators.length; i++) {
+    const op = operators[i];
+    const opt = document.createElement("option");
+    opt.value = op.staffId;
+    opt.textContent = op.staffId + " · " + op.name + (op.role === "COMMANDER" ? " (HQ)" : "");
+    sel.appendChild(opt);
+  }
+  if (operators.length > 0) {
+    currentOperator = operators[0];
+    updateOperatorUI();
+  }
+}
+
+function onOperatorChange() {
+  const id = document.getElementById("operatorSelect").value;
+  currentOperator = operators.find(o => o.staffId === id) || operators[0];
+  pendingArchiveId = null;
+  updateOperatorUI();
+  renderInspector();
+  if (!isCommander() && document.getElementById("view-handover").classList.contains("active")) {
+    switchView("queue");
+  }
+}
+
+function updateOperatorUI() {
+  if (!currentOperator) return;
+  document.getElementById("operatorMeta").textContent =
+    currentOperator.facilityStation + " · " + currentOperator.detail;
+  document.getElementById("commanderNavGroup").style.display = isCommander() ? "block" : "none";
+}
+
+async function refreshAll() {
+  try {
+    const res = await fetch("/api/incidents");
+    const data = await res.json();
+    incidents = data.incidents || [];
+    matrixData = data.matrix || [[0,0,0],[0,0,0]];
+    aiConfigured = !!data.aiConfigured;
+
+    updateStatusBar();
+    updateNextActionCard();
+    renderQueueList();
+
+    if (!selectedIncId || !incidents.some(i => i.incId === selectedIncId)) {
+      const firstActive = incidents.find(i => i.status !== "CONTAINED");
+      selectedIncId = firstActive ? firstActive.incId : (incidents[0] ? incidents[0].incId : null);
+    }
+    renderInspector();
+    if (document.getElementById("view-handover").classList.contains("active")) {
+      renderHandoverWorkspace();
+    }
+  } catch (e) {
+    showToast("error", "Local continuity server unreachable. Ensure BlackoutOps is running.");
+  }
+}
+
+function updateStatusBar() {
+  const critical = incidents.filter(i => i.status === "CRITICAL").length;
+  const open = incidents.filter(i => i.status === "OPEN").length;
+  const contained = incidents.filter(i => i.status === "CONTAINED").length;
+  const active = critical + open;
+
+  document.getElementById("stCritical").textContent = critical;
+  document.getElementById("stOpen").textContent = open;
+  document.getElementById("stContained").textContent = contained;
+
+  const badge = document.getElementById("badgeQueue");
+  badge.textContent = active;
+  badge.className = critical > 0 ? "nav-count critical" : "nav-count";
+
+  const pill = document.getElementById("aiStatusPill");
+  if (aiConfigured) {
+    pill.className = "pill online";
+    pill.textContent = "Online AI + Local Playbooks Ready";
+  } else {
+    pill.className = "pill offline";
+    pill.textContent = "Offline Mode · Local Playbooks Ready";
+  }
+}
+
+function updateNextActionCard() {
+  const top = incidents.find(i => i.status !== "CONTAINED");
+  const card = document.getElementById("nextActionCard");
+  const kicker = document.getElementById("nextKicker");
+  const title = document.getElementById("nextTitle");
+  const sub = document.getElementById("nextSub");
+  const btn = document.getElementById("nextActionBtn");
+
+  if (!top) {
+    card.className = "next-action clear";
+    kicker.textContent = "ALL SITES STABILIZED";
+    title.textContent = "No active emergencies remaining.";
+    sub.textContent = "Commanders can generate the Shift Handover Report when ready.";
+    btn.style.display = "none";
+    return;
+  }
+
+  card.className = top.status === "CRITICAL" ? "next-action" : "next-action amber";
+  kicker.textContent = "NEXT REQUIRED ACTION · " + top.incId + " (" + top.status + ")";
+  title.textContent = top.facilityName + " — Urgency " + top.urgencyScore + "/100";
+  sub.textContent = (top.extra ? top.extra + " · " : "") + top.description;
+  btn.style.display = "inline-block";
+}
+
+function focusTopIncident() {
+  const top = incidents.find(i => i.status !== "CONTAINED");
+  if (!top) return;
+  selectedIncId = top.incId;
+  renderQueueList();
+  renderInspector();
+  requestChecklist(top.incId);
+}
+
+function setFilter(f) {
+  currentFilter = f;
+  ["active", "critical", "contained", "all"].forEach(k => {
+    document.getElementById("flt-" + k).classList.toggle("active", k === f);
+  });
+  renderQueueList();
+}
+
+function getFilteredIncidents() {
+  if (currentFilter === "active") return incidents.filter(i => i.status !== "CONTAINED");
+  if (currentFilter === "critical") return incidents.filter(i => i.status === "CRITICAL");
+  if (currentFilter === "contained") return incidents.filter(i => i.status === "CONTAINED");
+  return incidents;
+}
+
+function renderQueueList() {
+  const list = document.getElementById("queueList");
+  const items = getFilteredIncidents();
+  if (items.length === 0) {
+    list.innerHTML = `<div class="empty-state">No incidents in this view.</div>`;
+    return;
+  }
+  let html = "";
+  for (let i = 0; i < items.length; i++) {
+    const inc = items[i];
+    const dotClass = inc.status === "CRITICAL" ? "red" : (inc.status === "OPEN" ? "amber" : "green");
+    const isSel = inc.incId === selectedIncId ? " selected" : "";
+    const isCont = inc.status === "CONTAINED" ? " is-contained" : "";
+    const scoreColor = inc.urgencyScore >= 85 ? "var(--red)" : (inc.urgencyScore >= 50 ? "var(--amber)" : "var(--text-2)");
+    html += `
+      <div class="queue-row${isSel}${isCont}" onclick="selectIncident('${escapeHtml(inc.incId)}')">
+        <span class="dot ${dotClass}" style="margin-top:6px;"></span>
+        <div>
+          <div class="row-head">
+            <span class="row-id">${escapeHtml(inc.incId)}</span>
+            <span class="row-facility">${escapeHtml(inc.facilityName)}</span>
+          </div>
+          <div class="row-desc">${escapeHtml(inc.description)}</div>
+          <div class="row-meta">
+            <span>${escapeHtml(inc.category)}</span>
+            <span>${escapeHtml(inc.extra || "")}</span>
+            <span>${escapeHtml(inc.timestamp)}</span>
+          </div>
+        </div>
+        <div class="score-col">
+          <div class="score-num" style="color:${scoreColor};">${inc.urgencyScore}</div>
+          <div class="score-label">${escapeHtml(inc.status)}</div>
+        </div>
+      </div>
+    `;
+  }
+  list.innerHTML = html;
+}
+
+function selectIncident(incId) {
+  selectedIncId = incId;
+  pendingArchiveId = null;
+  renderQueueList();
+  renderInspector();
+}
+
+function parseSteps(text) {
+  const lines = String(text || "").split("\n").map(l => l.trim()).filter(l => l.length > 0);
+  if (lines.length === 0) return ["Follow facility continuity protocol."];
+  return lines;
+}
+
+function renderInspector() {
+  const pane = document.getElementById("inspectorPane");
+  const inc = incidents.find(i => i.incId === selectedIncId);
+  if (!inc) {
+    pane.innerHTML = `<div class="empty-state">Select an incident on the left to inspect impact, run its 3-step checklist, or confirm containment.</div>`;
+    return;
+  }
+
+  const cached = sopCache[inc.incId];
+  const steps = cached ? cached.steps : parseSteps(inc.fallbackSop);
+  const checks = checkedSteps[inc.incId] || {};
+  let doneCount = 0;
+  for (let i = 0; i < steps.length; i++) {
+    if (checks[i]) doneCount++;
+  }
+
+  const isCont = inc.status === "CONTAINED";
+  const step1Class = "done";
+  const step2Class = isCont || doneCount === steps.length ? "done" : "current";
+  const step3Class = isCont ? "done" : (doneCount === steps.length ? "current" : "");
+
+  const statusPillClass = inc.status === "CRITICAL" ? "critical" : (inc.status === "OPEN" ? "open" : "contained");
+  const sourcePill = cached && cached.mode === "ONLINE_AI"
+    ? `<span class="pill ai">AI-Assisted Plan (Logged)</span>`
+    : `<span class="pill offline">Verified Local Playbook (Offline)</span>`;
+
+  let checklistHtml = "";
+  for (let i = 0; i < steps.length; i++) {
+    const isChecked = !!checks[i];
+    checklistHtml += `
+      <div class="check-item${isChecked ? " checked" : ""}" onclick="toggleStep('${escapeHtml(inc.incId)}', ${i})">
+        <span class="check-box">${isChecked ? "✓" : ""}</span>
+        <span>${escapeHtml(steps[i])}</span>
+      </div>
+    `;
+  }
+
+  let escalationBanner = "";
+  if (inc.category === "UTILITY" && inc.backupPowerMinutes < 30 && !isCont) {
+    escalationBanner = `<div style="margin-top:8px;font-size:12.5px;color:var(--red);">Auto-escalated: Backup power below 30 minutes.</div>`;
+  } else if (inc.category === "CYBER" && inc.suspectedBreach && !isCont) {
+    escalationBanner = `<div style="margin-top:8px;font-size:12.5px;color:var(--red);">Auto-escalated: Suspected breach or ransomware reported.</div>`;
+  }
+
+  let containmentSection = "";
+  if (isCont) {
+    containmentSection = `
+      <div class="section-box">
+        <div class="section-head"><span class="section-title">3. Containment Verified</span><span class="pill contained">CONTAINED</span></div>
+        <div style="font-size:13px;color:var(--text-2);">${escapeHtml(inc.containmentNote || "Verified")}</div>
+        ${isCommander() ? `
+          <div style="margin-top:12px;display:flex;gap:8px;align-items:center;">
+            ${pendingArchiveId === inc.incId
+              ? `<button class="btn danger" onclick="confirmArchive('${escapeHtml(inc.incId)}')">Confirm Archive</button>
+                 <button class="btn subtle" onclick="cancelArchive()">Cancel</button>`
+              : `<button class="btn" onclick="armArchive('${escapeHtml(inc.incId)}')">Archive Record</button>`}
+          </div>` : ""}
+      </div>
+    `;
+  } else {
+    containmentSection = `
+      <div class="section-box">
+        <div class="section-head"><span class="section-title">3. Confirm Containment</span></div>
+        <div class="field" style="margin-bottom:10px;">
+          <label for="containNoteInput">Verification note (min 8 chars — auto-stamped with your Staff ID)</label>
+          <input type="text" id="containNoteInput" placeholder="e.g., Cold-chain moved to generator B, manual tokens issued">
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn primary" onclick="submitContainment('${escapeHtml(inc.incId)}')">Mark Contained</button>
+          ${isCommander() && inc.status !== "CRITICAL"
+            ? `<button class="btn danger" onclick="escalateNow('${escapeHtml(inc.incId)}')">Escalate to Critical</button>` : ""}
+        </div>
+      </div>
+    `;
+  }
+
+  pane.innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+      <div>
+        <div style="font-family:ui-monospace,monospace;font-size:12px;color:var(--text-3);">${escapeHtml(inc.incId)} · ${escapeHtml(inc.category)} · ${escapeHtml(inc.timestamp)}</div>
+        <h2 style="margin:3px 0 0;font-size:17px;">${escapeHtml(inc.facilityName)}</h2>
+      </div>
+      <span class="pill ${statusPillClass}">${escapeHtml(inc.status)} · ${inc.urgencyScore}/100</span>
+    </div>
+
+    <div class="stage-rail">
+      <div class="stage-step ${step1Class}">1. Assess Impact</div>
+      <div class="stage-step ${step2Class}">2. Run Checklist (${doneCount}/${steps.length})</div>
+      <div class="stage-step ${step3Class}">3. Confirm Containment</div>
+    </div>
+
+    <div class="section-box">
+      <div class="section-head"><span class="section-title">1. Situation &amp; Impact</span><span style="font-size:12px;color:var(--text-3);">${escapeHtml(inc.extra || "")}</span></div>
+      <div style="font-size:13.5px;color:var(--text);">${escapeHtml(inc.description)}</div>
+      ${escalationBanner}
+    </div>
+
+    <div class="section-box">
+      <div class="section-head">
+        <span class="section-title">2. Action Checklist</span>
+        ${sourcePill}
+      </div>
+      <div style="margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+        <span style="font-size:12px;color:var(--text-3);">${doneCount} of ${steps.length} steps completed</span>
+        <button class="btn" id="aiPlanBtn" onclick="requestChecklist('${escapeHtml(inc.incId)}')">Request Tailored AI Plan</button>
+      </div>
+      ${cached && cached.mode === "OFFLINE_FALLBACK"
+        ? `<div style="margin-bottom:10px;font-size:12px;color:var(--amber);">Offline fallback active: ${escapeHtml(cached.reason)}</div>` : ""}
+      <div class="check-list">${checklistHtml}</div>
+    </div>
+
+    ${containmentSection}
+  `;
+}
+
+function toggleStep(incId, idx) {
+  if (!checkedSteps[incId]) checkedSteps[incId] = {};
+  checkedSteps[incId][idx] = !checkedSteps[incId][idx];
+  renderInspector();
+}
+
+async function requestChecklist(incId) {
+  const btn = document.getElementById("aiPlanBtn");
+  if (btn) { btn.textContent = "Checking AI..."; btn.disabled = true; }
+  const params = new URLSearchParams();
+  params.set("incId", incId);
+  try {
+    const res = await fetch("/api/sop", { method: "POST", body: params.toString() });
+    const data = await res.json();
+    sopCache[incId] = {
+      mode: data.mode,
+      reason: data.reason || "",
+      steps: parseSteps(data.sop)
+    };
+    checkedSteps[incId] = {};
+    if (data.mode === "OFFLINE_FALLBACK") {
+      showToast("warn", "Offline Continuity Mode: Loaded verified local playbook (" + data.reason + ")");
+    } else {
+      showToast("ok", "Tailored AI action plan generated and logged to data/ai_log.txt.");
+    }
+    await refreshAll();
+  } catch (e) {
+    showToast("error", "Could not request checklist.");
+  }
+}
+
+async function submitContainment(incId) {
+  const input = document.getElementById("containNoteInput");
+  const note = input ? input.value.trim() : "";
+  if (note.length < 8) {
+    showToast("warn", "Verification note must be at least 8 characters describing how the site was stabilized.");
+    if (input) input.focus();
+    return;
+  }
+  const params = new URLSearchParams();
+  params.set("staffId", currentOperator ? currentOperator.staffId : "");
+  params.set("incId", incId);
+  params.set("note", note);
+  const res = await fetch("/api/contain", { method: "POST", body: params.toString() });
+  const data = await res.json();
+  if (!res.ok) {
+    showToast("error", data.error || "Unable to mark contained.");
+  } else {
+    showToast("ok", incId + " marked CONTAINED and stamped with your Staff ID.");
+    await refreshAll();
+  }
+}
+
+async function escalateNow(incId) {
+  const params = new URLSearchParams();
+  params.set("staffId", currentOperator.staffId);
+  params.set("incId", incId);
+  const res = await fetch("/api/escalate", { method: "POST", body: params.toString() });
+  const data = await res.json();
+  if (!res.ok) {
+    showToast("error", data.error || "Escalation blocked.");
+  } else {
+    showToast("warn", incId + " escalated to CRITICAL.");
+    await refreshAll();
+  }
+}
+
+function armArchive(incId) {
+  pendingArchiveId = incId;
+  renderInspector();
+}
+
+function cancelArchive() {
+  pendingArchiveId = null;
+  renderInspector();
+}
+
+async function confirmArchive(incId) {
+  const params = new URLSearchParams();
+  params.set("staffId", currentOperator.staffId);
+  params.set("incId", incId);
+  const res = await fetch("/api/delete", { method: "POST", body: params.toString() });
+  const data = await res.json();
+  pendingArchiveId = null;
+  if (!res.ok) {
+    showToast("error", data.error || "Archive blocked.");
+  } else {
+    showToast("ok", incId + " archived from active log.");
+    selectedIncId = null;
+    await refreshAll();
+  }
+}
+
+function selectCategory(cat) {
+  selectedCategory = cat;
+  document.getElementById("cardUtility").classList.toggle("selected", cat === "UTILITY");
+  document.getElementById("cardCyber").classList.toggle("selected", cat === "CYBER");
+  document.getElementById("utilityFields").style.display = cat === "UTILITY" ? "grid" : "none";
+  document.getElementById("cyberFields").style.display = cat === "CYBER" ? "grid" : "none";
+}
+
+function selectSeverity(val) {
+  selectedSeverity = val;
+  const btns = document.querySelectorAll("#sevGroup .sev-btn");
+  btns.forEach((b, idx) => b.classList.toggle("selected", idx + 1 === val));
+}
+
+async function submitIncident(ev) {
+  ev.preventDefault();
+  const params = new URLSearchParams();
+  params.set("type", selectedCategory);
+  params.set("facilityName", document.getElementById("fFacility").value.trim());
+  params.set("description", document.getElementById("fDesc").value.trim());
+  params.set("baseSeverity", String(selectedSeverity));
+  params.set("backupPowerMinutes", document.getElementById("fBackup").value);
+  params.set("peopleAffected", document.getElementById("fPeople").value);
+  params.set("affectedSystem", document.getElementById("fSystem").value.trim());
+  params.set("suspectedBreach", document.getElementById("fBreach").value);
+
+  const res = await fetch("/api/incidents", { method: "POST", body: params.toString() });
+  const data = await res.json();
+  if (!res.ok) {
+    showToast("error", data.error || "Unable to submit incident.");
+    return;
+  }
+  document.getElementById("reportForm").reset();
+  selectCategory("UTILITY");
+  selectSeverity(4);
+  selectedIncId = data.incId;
+  showToast(data.alert ? "warn" : "ok", data.alert || ("Recorded " + data.incId + " locally."));
+  await refreshAll();
+  switchView("queue");
+}
+
+async function runSearch() {
+  const q = document.getElementById("searchInput").value.trim();
+  const mode = document.getElementById("searchMode").value;
+  const activeOnly = document.getElementById("searchActiveOnly").checked;
+  const url = "/api/search?mode=" + encodeURIComponent(mode)
+    + "&q=" + encodeURIComponent(q)
+    + "&activeOnly=" + (activeOnly ? "true" : "false");
+  const res = await fetch(url);
+  const data = await res.json();
+  const results = data.results || [];
+  const box = document.getElementById("searchResults");
+  if (results.length === 0) {
+    box.innerHTML = `<div style="color:var(--text-3);font-size:13px;">No matching incidents found.</div>`;
+    return;
+  }
+  let rows = "";
+  for (let i = 0; i < results.length; i++) {
+    const r = results[i];
+    rows += `
+      <tr>
+        <td style="font-family:ui-monospace,monospace;">${escapeHtml(r.incId)}</td>
+        <td><strong>${escapeHtml(r.facilityName)}</strong><br><small style="color:var(--text-2);">${escapeHtml(r.description)}</small></td>
+        <td><span class="pill ${r.status.toLowerCase()}">${escapeHtml(r.status)}</span></td>
+        <td>${r.urgencyScore}</td>
+        <td><button class="btn" onclick="openFromSearch('${escapeHtml(r.incId)}')">Inspect</button></td>
+      </tr>
+    `;
+  }
+  box.innerHTML = `
+    <table>
+      <thead><tr><th>ID</th><th>Facility</th><th>Status</th><th>Urgency</th><th></th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+  `;
+}
+
+function openFromSearch(incId) {
+  selectedIncId = incId;
+  currentFilter = "all";
+  setFilter("all");
+  switchView("queue");
+  renderInspector();
+}
+
+function renderHandoverWorkspace() {
+  const cTotal = matrixData[0][0] + matrixData[0][1] + matrixData[0][2];
+  const uTotal = matrixData[1][0] + matrixData[1][1] + matrixData[1][2];
+  document.getElementById("matrixBody").innerHTML = `
+    <tr><td>Cyber Disruption</td><td>${matrixData[0][0]}</td><td style="color:var(--red);">${matrixData[0][1]}</td><td style="color:var(--green);">${matrixData[0][2]}</td><td><strong>${cTotal}</strong></td></tr>
+    <tr><td>Utility Blackout</td><td>${matrixData[1][0]}</td><td style="color:var(--red);">${matrixData[1][1]}</td><td style="color:var(--green);">${matrixData[1][2]}</td><td><strong>${uTotal}</strong></td></tr>
+  `;
+
+  const contained = incidents.filter(i => i.status === "CONTAINED");
+  const list = document.getElementById("archiveList");
+  if (contained.length === 0) {
+    list.innerHTML = `<div style="color:var(--text-3);font-size:13px;">No contained incidents waiting to be archived.</div>`;
+    return;
+  }
+  let rows = "";
+  for (let i = 0; i < contained.length; i++) {
+    const c = contained[i];
+    rows += `
+      <tr>
+        <td style="font-family:ui-monospace,monospace;">${escapeHtml(c.incId)}</td>
+        <td>${escapeHtml(c.facilityName)}</td>
+        <td style="color:var(--text-2);">${escapeHtml(c.containmentNote)}</td>
+        <td><button class="btn danger" onclick="confirmArchive('${escapeHtml(c.incId)}')">Archive</button></td>
+      </tr>
+    `;
+  }
+  list.innerHTML = `<table><thead><tr><th>ID</th><th>Facility</th><th>Verification Note</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+async function exportHandover() {
+  const params = new URLSearchParams();
+  params.set("staffId", currentOperator.staffId);
+  const res = await fetch("/api/export", { method: "POST", body: params.toString() });
+  const text = await res.text();
+  if (!res.ok) {
+    showToast("error", text);
+    return;
+  }
+  document.getElementById("handoverPreview").textContent = text;
+  document.getElementById("handoverPreviewWrap").style.display = "block";
+  showToast("ok", "Shift handover saved to data/recovery_handover.txt.");
+}
+
+async function loadAiLog() {
+  if (!isCommander()) return;
+  const res = await fetch("/api/ailog?staffId=" + encodeURIComponent(currentOperator.staffId));
+  const text = await res.text();
+  document.getElementById("aiLogBox").textContent = text;
+}
+
+document.addEventListener("keydown", function(ev) {
+  const tag = (ev.target && ev.target.tagName) ? ev.target.tagName.toLowerCase() : "";
+  if (tag === "input" || tag === "textarea" || tag === "select") return;
+  if (ev.key === "n" || ev.key === "N") { ev.preventDefault(); switchView("report"); }
+  else if (ev.key === "/") { ev.preventDefault(); switchView("lookup"); }
+  else if (ev.key === "1") switchView("queue");
+  else if (ev.key === "2") switchView("report");
+  else if (ev.key === "3") switchView("lookup");
+  else if (ev.key === "4" && isCommander()) switchView("handover");
+  else if (ev.key === "Escape") { pendingArchiveId = null; hideToast(); renderInspector(); }
+});
+
+(async function boot() {
+  await loadOperators();
+  await refreshAll();
+})();
+</script>
+</body>
+</html>

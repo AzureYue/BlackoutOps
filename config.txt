@@ -1,0 +1,3 @@
+API_KEY=sk-8009791d448c0929f8113904ab63ef7c94413b419c8eb783
+API_URL=https://api.ilmu.ai/v1/chat/completions
+MODEL=ilmu-glm-5.3
